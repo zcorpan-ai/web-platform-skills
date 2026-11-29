@@ -59,6 +59,9 @@ allowed = set()
 crawl_text = ''.join(open(path, errors='replace').read() for path in crawl_files)
 # Bug tracker links carry only a bug number in the query string.
 bug_link = re.compile(r'https://(?:bugzilla\.mozilla\.org|bugs\.webkit\.org)/show_bug\.cgi\?id=\d+(?:#c?\d+)?[).,;:!\]]*')
+# Loopback URLs (local services, test pages) point at no real site, unless the query string
+# embeds a page URL.
+local_link = re.compile(r'https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?/(?!.*(?:://|%3A%2F%2F))\S*', re.I)
 for path in crawl_files:
     allowed.update(patterns['URL with query string'].findall(open(path, errors='replace').read()))
 if '--staged' in sys.argv:
@@ -83,7 +86,7 @@ for label, path, sha in blobs:
         continue
     text = blob.decode('utf8', 'replace')
     for name, pat in (secret_patterns if crawl else patterns | secret_patterns).items():
-        hits = [h for h in pat.findall(text) if h not in allowed and not bug_link.fullmatch(h)]
+        hits = [h for h in pat.findall(text) if h not in allowed and not bug_link.fullmatch(h) and not local_link.fullmatch(h)]
         if hits:
             found += 1
             hint = ' (also in crawl data: if from a sample page URL, key the output by sample idx)' \

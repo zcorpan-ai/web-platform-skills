@@ -21,7 +21,8 @@ repo can reveal and how the skills handle it. For security during a run, see
   account and project, and BigQuery job IDs. The README gives bytes processed per query, not costs
   or the billing project.
 - **Tokens.** Tracking IDs and session tokens in URLs and payloads are dropped by the scrubbing and
-  caught by the hook's query string, base64 and hex patterns. Patterns GitHub's secret scanning alerts
+  caught by the hook's query string, base64 and hex patterns; the query string pattern skips loopback
+  URLs (local services, test pages) unless they embed another URL. Patterns GitHub's secret scanning alerts
   on (API keys, public client IDs) are blocked even in crawl data; the agent redacts them.
 - **Your local setup.** `skill-local.diff` (local changes to the skill), `skill-notes.md` (notes for
   improving the skill) and `status.html` are gitignored, and the README says only whether the skill
