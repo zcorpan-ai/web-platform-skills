@@ -156,8 +156,9 @@ from commands the agent gives you:
   checkout it can push from, and protect `main` on repos others install skills from.
 - **Google Cloud.** A service account per environment, in a project for runs, with
   `roles/bigquery.jobUser` on the project and nothing else: it can run queries and list its own jobs
-  (the skill's actual-cost check), and HTTP Archive's tables are public. Scratch tables for
-  `response_body` work need `roles/bigquery.dataEditor` on one dataset as well. Set the BigQuery
+  (the skill's actual-cost check), and HTTP Archive's tables are public. Scratch tables, for
+  `response_body` results too large for or outlasting a query's own result table, need
+  `roles/bigquery.dataEditor` on one dataset as well. Set the BigQuery
   custom quotas "Query usage per day" and "Query usage per day per user": they are the only hard
   cap on spend (budget alerts don't stop queries), and they bound what a leaked key can spend too.
   Keep personal and organization accounts out of the VM, or the agent can switch to them with
