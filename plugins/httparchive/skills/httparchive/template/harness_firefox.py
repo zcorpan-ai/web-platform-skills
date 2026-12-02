@@ -8,8 +8,16 @@
 #   security.sandbox.* alone (refusing prefs or environment variables that lower it).
 # Records have harness.visit()'s shape. Mobile is approximated with prefs (UA, meta viewport, touch,
 # a 360px viewport) and keeps desktop defaults otherwise.
+# Setups are 'before' and 'after' (change.BEFORE_PREFS, AFTER_PREFS), or the names in change.SETUPS
+# for runs with more than two. After load and the frame measurements, change.steps(driver, rec, c)
+# runs if defined (interaction, extra reads); the screenshot comes after it. Lines a preload script
+# logs with console.debug(change.TRACE_PREFIX + JSON), from any frame, are collected in rec['trace'].
+# If the browser dies mid-visit (a crash, or a staged update applied), the record has 'fatal' and
+# the session restarts on the next visit.
 #   with harness_firefox.Session(firefox, 'before') as s:
 #       rec = s.visit(url, 'desktop', shot='shots/x.png')
+# Session(..., local_only=True) skips the Safe Browsing wait and refuses every URL but
+# http://127.0.0.1: for local test pages in a build without Safe Browsing keys.
 # Usage: harness_firefox.py <firefox> <url>...   (one record per URL, to check a setup by hand)
 import atexit, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 import change, dns_check, harness
@@ -32,6 +40,9 @@ LOCKED = re.compile(r'^(security\.sandbox\.|browser\.safebrowsing\.|network\.trr
 LISTS = os.path.join(tempfile.mkdtemp(prefix='httparchive-fx-lists-'), 'safebrowsing')
 atexit.register(shutil.rmtree, os.path.dirname(LISTS), ignore_errors=True)
 VISIT_SECONDS = 90
+# Driver errors meaning the browser is gone; the worker exits so the session restarts.
+DEAD = re.compile(r'without establishing a connection|session does not exist|Failed to decode response '
+                  r'from marionette|Browsing context has been discarded|Connection refused')
 
 
 def check_setup(prefs):
@@ -51,10 +62,10 @@ class Session:
     """One Firefox session in a worker process group. visit() returns a record, or an error record
     when the visit takes over VISIT_SECONDS; the session then restarts."""
 
-    def __init__(self, binary, setup, client='desktop', headless=True):
-        prefs = change.BEFORE_PREFS if setup == 'before' else change.AFTER_PREFS
-        check_setup(prefs)
+    def __init__(self, binary, setup, client='desktop', headless=True, local_only=False):
+        check_setup(setup_prefs(setup))
         self.config = {'binary': binary, 'setup': setup, 'client': client, 'headless': headless,
+                       'local_only': local_only,
                        'lists': LISTS, 'major': firefox_version(binary) if client == 'mobile' else None}
         self.proc = None
         self.start()
@@ -71,7 +82,9 @@ class Session:
             self.kill()
             raise SystemExit(f"Firefox {self.config['setup']}: {(ready or {}).get('error', 'worker did not start')}")
         self.version, self.build = ready['version'], ready['build']
-        print(self.config['setup'], f"Firefox {self.version} ({self.build}), Safe Browsing on after {ready['safeBrowsing']}s", flush=True)
+        sb = ready['safeBrowsing']
+        sb = f'Safe Browsing on after {sb}s' if isinstance(sb, int) else f'Safe Browsing {sb}'
+        print(self.config['setup'], f"Firefox {self.version} ({self.build}), {sb}", flush=True)
 
     def read(self, seconds):
         # A line from the worker, or None on timeout or exit.
@@ -85,6 +98,8 @@ class Session:
 
     def visit(self, url, client='desktop', shot=None, wait=3000, precheck=True):
         # precheck=False is for smoke_check.py only.
+        if self.config['local_only'] and not url.startswith('http://127.0.0.1:'):
+            raise ValueError('local-only session: refusing ' + url)
         if client != self.config['client']:
             raise ValueError(f"this session is for {self.config['client']}; start another for {client}")
         skip = precheck and dns_check.page_blocked(url)
@@ -95,6 +110,10 @@ class Session:
         self.proc.stdin.write(json.dumps({'url': url, 'shot': shot, 'wait': wait}) + '\n')
         self.proc.stdin.flush()
         rec = self.read(VISIT_SECONDS)
+        if rec and rec.get('fatal'):
+            self.kill()
+            self.proc = None
+            return rec
         if rec is None:
             self.kill()
             self.proc = None
@@ -130,6 +149,12 @@ class Session:
 
 # --- worker ---
 
+def setup_prefs(setup):
+    if setup in (getattr(change, 'SETUPS', None) or {}):
+        return change.SETUPS[setup]
+    return change.BEFORE_PREFS if setup == 'before' else change.AFTER_PREFS
+
+
 def options(c):
     from selenium.webdriver.firefox.options import Options
     o = Options()
@@ -138,12 +163,14 @@ def options(c):
     o.page_load_strategy = 'eager'
     if c['headless']:
         o.add_argument('-headless')
+    for a in getattr(change, 'FIREFOX_ARGS', []):
+        o.add_argument(a)
     prefs = SAFE_PREFS | dns_check.firefox_prefs() | {'browser.download.dir': os.path.join(c['dir'], 'downloads')}
     if c['client'] == 'mobile':
         m = c['major']
         prefs |= {'general.useragent.override': f'Mozilla/5.0 (Android 10; Mobile; rv:{m}.0) Gecko/{m}.0 Firefox/{m}.0',
                   'dom.meta-viewport.enabled': True, 'dom.w3c_touch_events.enabled': 1}
-    prefs |= change.BEFORE_PREFS if c['setup'] == 'before' else change.AFTER_PREFS
+    prefs |= setup_prefs(c['setup'])
     for k, v in prefs.items():
         o.set_preference(k, v)
     if os.path.isdir(c['lists']):
@@ -211,10 +238,12 @@ def worker(c):
     out = sys.stdout
     sys.stdout = sys.stderr  # keep stray prints off the protocol
     try:
-        driver = webdriver.Firefox(options=options(c))
+        from selenium.webdriver.firefox.service import Service
+        driver = webdriver.Firefox(options=options(c),
+                                   service=Service(service_args=getattr(change, 'GECKODRIVER_ARGS', [])))
         driver.set_page_load_timeout(30)
         driver.set_script_timeout(30)
-        sb = safe_browsing_on(driver)
+        sb = 'skipped (local only)' if c['local_only'] else safe_browsing_on(driver)
         caps = driver.capabilities
         if not os.path.isdir(c['lists']):
             src = os.path.join(caps['moz:profile'], 'safebrowsing')
@@ -232,6 +261,17 @@ def worker(c):
         driver.script.add_console_message_handler(
             lambda e: e.level in ('error', 'warn') and len(console) < 20 and
             console.append(f"{'warning' if e.level == 'warn' else e.level}: " + harness.clip(harness.scrub(e.text or ''), 300)))
+        trace = []
+        prefix = getattr(change, 'TRACE_PREFIX', None)
+        if prefix:
+            def on_trace(e):
+                t = e.text or ''
+                if t.startswith(prefix) and len(trace) < 2000:
+                    try:
+                        trace.append(json.loads(t[len(prefix):]))
+                    except ValueError:
+                        pass
+            driver.script.add_console_message_handler(on_trace)
         mobile = c['client'] == 'mobile'
         resize(driver, *((360, 640) if mobile else (1366, 768)))
         print(json.dumps({'version': caps['browserVersion'], 'build': caps.get('moz:buildID'), 'safeBrowsing': sb}), file=out, flush=True)
@@ -244,6 +284,7 @@ def worker(c):
         job = json.loads(line)
         errors.clear()
         console.clear()
+        trace.clear()
         rec = {}
         try:
             driver.get(job['url'])  # returns at DOMContentLoaded (eager)
@@ -272,6 +313,8 @@ def worker(c):
                 finally:
                     driver.switch_to.default_content()
             rec['frames'] = frames
+            if hasattr(change, 'steps'):
+                change.steps(driver, rec, c)
             if job['shot']:
                 # The top 4000px, like harness.py.
                 img = Image.open(io.BytesIO(driver.get_full_page_screenshot_as_png()))
@@ -279,13 +322,23 @@ def worker(c):
                 rec['shot'] = job['shot']
         except Exception as e:
             rec['error'] = harness.clip(harness.scrub((str(e).splitlines() or [type(e).__name__])[0]), 300)
+            if DEAD.search(str(e)):
+                rec['fatal'] = True
         rec['pageErrors'] = errors[:10]
         rec['console'] = list(console)
+        if prefix:
+            for ev in trace:
+                for k in ('stack', 'origin'):
+                    if isinstance(ev, dict) and k in ev:
+                        ev[k] = harness.clip(harness.scrub(str(ev[k])), 600)
+            rec['trace'] = list(trace)
         try:
             driver.get('about:blank')
         except Exception:
             pass
         print(json.dumps(rec), file=out, flush=True)
+        if rec.get('fatal'):
+            return
     driver.quit()
 
 

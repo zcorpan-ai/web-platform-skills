@@ -100,7 +100,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('browser', choices=['chrome', 'firefox'])
     ap.add_argument('binary')
-    ap.add_argument('--setup', default='before', choices=['before', 'after'])
+    ap.add_argument('--setup', default='before', help="before or after; for Firefox, also a name in change.SETUPS")
     a = ap.parse_args()
     pages, subs = targets()
     res = asyncio.run(chrome(a.binary, a.setup, pages, subs)) if a.browser == 'chrome' else firefox(a.binary, a.setup, pages, subs)
