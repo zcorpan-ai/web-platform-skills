@@ -35,6 +35,13 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 - When filing directly, fill in cross-links before filing rather than editing afterwards. Right before filing the first item, get the newest number in the second's repo (`gh api "repos/<org>/<repo>/issues?state=all&per_page=1" -q '.[0].number'`; issues and PRs share numbers) and add 1 (2 if both go in the same repo). File the busier repo first, since only the second number is guessed. Afterwards, check each link points at the intended item; edit if not.
 - When the user files via `--web` or a pre-filled form instead, don't guess: pre-fill the second once the first exists, then edit the first.
 
+## GitHub labels
+
+- Set labels only if the user can triage the repo (`gh api repos/<org>/<repo> -q .permissions.triage`).
+- List them with `gh label list -R <org>/<repo> --limit 1000 --json name,description`. See how they're applied in the org's or repo's label docs (WHATWG: whatwg/meta's `LABELS.md` and `MAINTAINERS.md`; W3C: https://w3c.github.io/issue-metadata.html) and on recent similar issues (`gh issue list -R <org>/<repo> --label <label> --limit 5`).
+- Apply each label whose description and usage fit the item. Skip labels that record someone else's decision or request (`*-needs-resolution`, `stage: N`, `agenda+` unless the user asks), and those a bot adds (wpt PRs). An issue form's `labels:` are what that kind of issue gets (e.g. whatwg/html's feature form: `addition/proposal`, `needs implementer interest`); apply them when filing that kind without the form.
+- List them in the draft. Pass each with `--label` to `gh issue create` or `gh pr create` (also with `--web`), or as `labels=` in a form URL. After filing directly, check `gh issue view <n> --json labels` and add any that were dropped with `gh issue edit <n> --add-label` (`gh pr` for PRs). After `--web` or a form, don't re-add missing labels: the user removed them.
+
 ## Pre-filling forms
 
 - Pre-fill the form so the user can review and edit before filing. Encode URL params with Python's `urllib.parse.urlencode`. Don't paste the URL or repeat the draft in chat. Keep the URL under ~6,000 characters (Bugzilla rejected ~9,000; servers often cap request lines at 8 KB): if it's longer, `pbcopy` the description, pre-fill the other fields, and ask the user to paste it.
@@ -47,6 +54,6 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 
 - Skip this section if `~/.config/skill-improvement/opt-out` (under `$XDG_CONFIG_HOME` if set) lists `file-issue`. For offers and reminders, follow `improve.md` §Opt-in and opt-out.
 - Jot notes in `~/.local/state/skill-improvement/web-platform-skills.md` (under `$XDG_STATE_HOME` if set), headed with the skill's version (`improve.md` §Notes), the moment something comes up: guidance here that was wrong, missing or unneeded, or a form parameter, component or label that was wrong or ignored. One line each (skill and section, what happened).
-- After filing, where the filed text can be read back (`gh issue view <n> --json title,body`, Bugzilla's REST API), diff it against your draft and note the user's edits.
+- After filing, where the filed text can be read back (`gh issue view <n> --json title,body,labels`, Bugzilla's REST API), diff it against your draft and note the user's edits.
 - Once the user seems done with their task, if notes meet `improve.md`'s bar, offer a PR to `zcorpan-ai/web-platform-skills`; otherwise say nothing.
 - To turn notes into a change, follow the `build-tooling` skill's `improve.md` if it's installed, else read https://raw.githubusercontent.com/zcorpan-ai/agent-tooling/main/skills/build-tooling/improve.md and apply what's relevant.
