@@ -7,6 +7,7 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 
 ## Content
 
+- Before drafting, check the claim against the spec's current text (the published spec or its default branch; a local checkout may be stale). If it's wrong or the spec already answers it, say so and ask instead of drafting.
 - One issue per issue; cut tangents. If a second problem appears, file it separately instead of adding a "Related" paragraph.
 - Problem + evidence, then stop. One hedged sentence suggesting a fix is OK. Keep refs terse: "(Found in #123.)", not a clause.
 - When suggesting a fix, verify its impact carefully to avoid regressions. Prefer the fix that changes the fewest implementations; don't resolve engine disagreement with implementation-defined or optional behavior.
@@ -15,6 +16,7 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 - Hedge implementation claims ("appear to run", "seems to") only when inferred from test results alone. If the engine source has also been read, state it with confidence ("runs"). Report observed behavior, not code.
 - If the problem is spec-only and no browser distinguishes, omit browsers entirely. Don't report "couldn't reproduce".
 - Never say "all engines" or "all three". Name the tested browsers/engines, pick one naming scheme, and state the channel. Say "Safari TP" when the tested browser was Safari Technology Preview; plain "Safari" means release.
+- Before filing or opening a PR directly (not via `--web` or a pre-filled form, which the user reviews there), show the user the title, labels and body, and file only once they approve.
 
 ## Duplicates
 
