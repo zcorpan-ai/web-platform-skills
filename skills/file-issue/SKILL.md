@@ -16,6 +16,13 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 - If the problem is spec-only and no browser distinguishes, omit browsers entirely. Don't report "couldn't reproduce".
 - Never say "all engines" or "all three". Name the tested browsers/engines, pick one naming scheme, and state the channel. Say "Safari TP" when the tested browser was Safari Technology Preview; plain "Safari" means release.
 
+## Duplicates
+
+- Before drafting, and again just before filing or opening a PR (with the final title and scope; only new matches count), search the target for the same problem, open and closed. Run 3-5 short searches (2-3 words each, since all must match; no stemming, so try variants like abort/aborting) from the title, the spec term, and the API name:
+  - GitHub: `gh search issues --repo <org>/<repo> --include-prs <words>`, each word a separate argument (one quoted argument, or a shell variable holding the words, makes a phrase search). For a PR that fixes an issue, also list PRs referencing it: `gh api repos/<org>/<repo>/issues/<n>/timeline --paginate -q '.[] | select(.event=="cross-referenced") | .source.issue | select(.pull_request) | {html_url, state, title}'`.
+  - Bugzilla and WebKit: the `rest/bug?quicksearch=` URLs below. Chromium: give the user `https://issues.chromium.org/issues?q=<terms>`.
+- On a match, link it and let the user choose, in one question: do nothing; comment on, review, or reopen it; or file anyway, with or without a link to it in the description (e.g. it's different, or the old one is stale, unclear or long; for a PR, a different fix or replacing the existing one). Recommend one: when the match has the same scope and none of those reasons apply, recommend against filing (e.g. comment on or review it instead).
+
 ## Implementation bugs
 
 - Title: for a spec change, the behavior change; for a defect, the observable symptom, not the cause or fix.
