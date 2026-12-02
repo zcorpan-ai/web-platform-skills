@@ -4,7 +4,7 @@
 #   the browser's DNS to the security resolver, with no fallback, so subresources, frames, workers
 #   and redirect targets on its list fail to load too.
 # - Hosts listed locally, e.g. by a security team: one per line, or hosts-file lines (`0.0.0.0 host`,
-#   e.g. URLhaus's hostfile), in security/*.txt next to this file (gitignored); a listed host's
+#   e.g. the urlhaus-filter hosts list), in security/*.txt next to this file (gitignored); a listed host's
 #   subdomains count too. chrome_args() and firefox_prefs() make them unreachable.
 # - page_blocked(url) is the pre-check before loading a page: a clean "not loaded" record.
 # Usage: dns_check.py <sample.jsonl|pages.csv>...   (lists sample pages page_blocked() skips)

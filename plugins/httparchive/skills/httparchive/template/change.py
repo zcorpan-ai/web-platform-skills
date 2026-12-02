@@ -9,6 +9,17 @@ AFTER_ARGS = []
 BEFORE_PREFS = {}
 AFTER_PREFS = {}
 
+# Firefox only: named setups for runs comparing more than two (e.g. one per option of a pref), as
+# {name: prefs}; Session(binary, name) uses them. Extra Firefox and geckodriver arguments, e.g.
+# GECKODRIVER_ARGS = ['--allow-system-access'] to use the chrome context (driver.context()).
+SETUPS = None
+FIREFOX_ARGS = []
+GECKODRIVER_ARGS = []
+
+# Firefox only: harness_firefox.py collects console.debug lines starting with this prefix and JSON
+# from every frame into rec['trace'] (stack and origin fields scrubbed), e.g. for an INIT_JS trace.
+TRACE_PREFIX = None
+
 # Unpacked extension directory to load in that setup, e.g. a polyfill extension in AFTER with the
 # native feature off in AFTER_ARGS. Each visit then gets a fresh profile.
 BEFORE_EXTENSION = None
@@ -35,6 +46,11 @@ IGNORE_MESSAGES = None
 # is in effect. compare.py stops if A is true or B is false.
 SANITY_PAGE = None
 SANITY_JS = None
+
+
+# Firefox only: define steps(driver, rec, c) to run after load and the frame measurements, before
+# the screenshot, e.g. to accept a consent dialog (interact.py) and click play controls; store what
+# it measured in rec. c['setup'] is the setup's name.
 
 
 def classify(r):

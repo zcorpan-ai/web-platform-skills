@@ -94,7 +94,8 @@ Live runs load pages the agent has never seen. The template's harnesses (`harnes
   live page.
 - Send all of the browser's DNS through Cloudflare's malware-blocking resolver with no fallback, so
   subresources, frames and redirect targets on its list fail too, and makes hosts in the gitignored
-  `security/*.txt` unreachable (a list from your security team, or a hosts file like URLhaus's).
+  `security/*.txt` unreachable (a list from your security team, or a hosts file like
+  [urlhaus-filter](https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-hosts.txt)'s).
 - Check each page's host before loading it, and skip the page if the lookup fails.
 - Run Firefox sessions in their own process group, killed with the browser on a visit's timeout,
   keep downloads in the session's temporary directory, and never send crash reports.
