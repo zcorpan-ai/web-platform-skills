@@ -14,13 +14,14 @@ description: Use when finding or citing the code in Gecko, Chromium, WebKit, or 
 
 ## Citing code
 
-- Pin links to a commit:
+- Pin links to a commit, by its full 40-character SHA (short ones can be ambiguous):
   - Gecko: `https://github.com/mozilla-firefox/firefox/blob/<sha>/<path>#L<a>-L<b>`
   - Chromium: `https://source.chromium.org/chromium/chromium/src/+/<sha>:<path>;l=<n>`
   - WebKit: `https://github.com/WebKit/WebKit/blob/<sha>/<path>#L<a>-L<b>`
   - Ladybird: `https://github.com/LadybirdBrowser/ladybird/blob/<sha>/<path>#L<n>`
 - Re-read every cited line at that commit yourself before using a subagent's citation.
-- Separate the check that fires in the scenario from backstops that only matter in other cases, and say which is which.
+- Separate the check that fires in the scenario from backstops that only matter in other cases, and say which is which. Trace a grep hit to the branch that decides the behavior; hits in metrics, logging or tests don't count.
+- Read each engine's code before saying "both", "neither" or "no engine".
 - In prose, name the function and link it; describe what the check does instead of pasting code.
 - State what was read in source plainly. Hedge what was inferred, such as a path traced by reading but not run.
 
