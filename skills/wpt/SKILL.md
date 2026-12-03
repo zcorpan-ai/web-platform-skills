@@ -9,6 +9,11 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
 
 - `./wpt run --no-pause --yes --binary "<path>" <product> <paths>` (`--yes` skips the webdriver prompt, `--no-pause` stops hanging).
 - Local browsers on macOS: `/Applications/Firefox Nightly.app/Contents/MacOS/firefox` (`firefox`), `/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary` (`chrome`), `--webkit-port=safari safari` (Safari release), `--webkit-port=safari --channel preview safari` (Safari TP). Check the "Starting WebDriver:" line if unsure which channel ran.
+- Read results from `--log-wptreport=<file>` (each subtest's `status` and `message` in the JSON), not by grepping console output.
+- List test paths as separate words, not in a string variable (zsh doesn't split it). Don't wrap `./wpt run` in `timeout` (macOS has none, and wrapped runs printed nothing); run long runs in the background.
+- Run browsers in their own command, apart from file writes and git, so a hook that blocks the launch doesn't drop the rest. If a hook blocks a launch (e.g. a staged Firefox update), don't retry or rephrase it: ask the user once to do what it says, and meanwhile run the other browsers.
+- If `./wpt run` can't get its ports because another session's `wpt serve` holds them, don't kill it or switch to browser MCP tools for reported results; ask the user.
+- If Safari TP's WebDriver won't start or a run prints nothing, check for a leftover `--automation` Safari TP instance; quit it if it's yours (else ask) before falling back to another channel.
 - Re-run timing-sensitive results ~3 times before reporting them as stable.
 - When many failures exist, baseline before attributing them to the change: `git stash`, run, `git stash pop`.
 - Re-run with an added settle delay to rule out artifacts from the load event or queued tasks.
@@ -21,11 +26,11 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
 ## Driving a browser at an external URL
 
 - Chrome: `chrome --headless --disable-gpu --virtual-time-budget=8000 --dump-dom "<url>"`.
-- Firefox/Safari: raw W3C WebDriver over HTTP (POST `/session`, `/session/{id}/url`, `/session/{id}/execute/sync`, DELETE `/session/{id}`). geckodriver is at `_venv3/bin/geckodriver` in a bootstrapped wpt checkout. If safaridriver hangs, fall back to `./wpt run --channel preview` on a local equivalent.
+- Firefox/Safari: raw W3C WebDriver over HTTP (POST `/session`, `/session/{id}/url`, `/session/{id}/execute/sync`, DELETE `/session/{id}`). geckodriver is at `_venv3/bin/geckodriver` in a bootstrapped wpt checkout. If safaridriver hangs, check for a leftover `--automation` instance as above, then fall back to `./wpt run --channel preview` on a local equivalent.
 - If browser MCP servers are configured, use them for interactive exploration only, and report results from `./wpt run`:
   - `safari-tp-mcp`: `create_tab`, `navigate_to_url`, `evaluate_javascript`, `browser_console_messages`, `screenshot`. `evaluate_javascript` takes a function body: use an explicit `return` or get `null`.
-  - `chrome-canary-mcp` (isolated profile): `new_page`, `evaluate_script`, `list_console_messages`, `take_screenshot`. Every page tool needs `pageId` (from `new_page`/`list_pages`); `evaluate_script` takes a function (`() => ...`).
-  - `firefox-nightly-mcp` (temp profile): `new_page`, `evaluate_script`, `screenshot_page`, `close_firefox_session`. `evaluate_script` takes a function (`() => ...`). No console tool by default.
+  - `chrome-canary-mcp` (isolated profile): `new_page`, `evaluate_script`, `list_console_messages`, `take_screenshot`. Every page tool needs `pageId` (from `new_page`/`list_pages`; call `list_pages` again after a reconnect error); `evaluate_script` takes a function (`() => ...`).
+  - `firefox-nightly-mcp` (temp profile): `new_page`, `evaluate_script`, `screenshot_page`, `close_firefox_session`. `evaluate_script` takes a function (`() => ...`). `saveTo` paths must be under `~/.firefox-mcp/output`. No console tool by default.
 
 ## Cleaning up
 
@@ -33,7 +38,8 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
   - Firefox Nightly (`firefox-nightly-mcp`): `close_firefox_session`.
   - Chrome Canary (`chrome-canary-mcp`): `kill` the Canary main process that is a child of this session's `chrome-devtools-mcp`.
   - Safari TP (`safari-tp-mcp`, safaridriver): `kill` the `--automation` Safari TP process started (`ps -o lstart`) inside your test window; it's reparented to pid 1.
-- Other sessions' browsers and MCP servers may be running: kill only yours. This session's MCP servers are children of the agent's process (under Claude Code, `claude`) that is an ancestor of your shell. Check `ps` for leftovers afterwards.
+- Other sessions' browsers and MCP servers may be running: kill only yours. This session's MCP servers are children of the agent's process (under Claude Code, `claude`) that is an ancestor of your shell. Check `ps` for leftovers afterwards, including Firefox `updater` processes your WebDriver runs started (reparented to pid 1).
+- If a `kill` is denied, give the user the `kill <pids>` command, saying what each pid is.
 - If the user may want to test manually (e.g. you gave them a URL on a local server), leave it running and offer to stop it later.
 
 ## Writing tests
@@ -42,7 +48,7 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
 - Prefer a sync point tied to the spec step over events (events are queued at a different step, and engines disagree on order).
 - Sanity-check the sync point: assert the expected work is still pending, so the test fails loudly if the state is wrong.
 - New `resources/` handler knobs: add an optional query param behind a presence check, so existing callers are unaffected.
-- A test that fails identically in all browsers for an unrelated reason is worse than no test. Verify it would pass if the feature were implemented correctly.
+- A test that fails identically in all browsers for an unrelated reason is worse than no test. Verify it would pass if the feature were implemented correctly, and that each new subtest fails without it (a pref turned off, or a build or engine that lacks it). Each case must give different results under the behaviors it distinguishes. Take expected values from the spec, not from a browser's output.
 - Give each media/image resource in a test a distinct URL (add a query string) so a cached copy can't make a lazy resource load eagerly.
 - Don't listen for `load` on a parser-inserted iframe/img from a later script; it may already have fired. Await the window `load` event instead (such elements delay it).
 - Don't rely on named access on the global (`iframe` for `id=iframe`); use `document.querySelector()`/`getElementById()`.
