@@ -21,7 +21,38 @@ cwd = hook_input.get("cwd") or os.getcwd()
 
 SEPARATORS = set(";&|()\n")
 WRAPPERS = {"env", "exec", "nohup", "time", "caffeinate"}
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}"}
 PYTHON = re.compile(r"python[\d.]*$")
+HEREDOC = re.compile(r"(?<!<)<<(-?)\s*(['\"]?)([\w.-]+)\2")
+
+
+def split_heredocs(text):
+    """Return the command without heredoc bodies, the bodies fed to Python, and the bodies
+    written to files (`cat > x.py <<EOF`), by path."""
+    lines = text.split("\n")
+    kept, python_bodies, files = [], [], {}
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        kept.append(line)
+        i += 1
+        for m in HEREDOC.finditer(line):
+            body = []
+            while i < len(lines) and (lines[i].strip() if m.group(1) else lines[i]) != m.group(3):
+                body.append(lines[i])
+                i += 1
+            i += 1
+            body = "\n".join(body)
+            before = line[: m.start()]
+            target = re.search(r">\s*(\S+)\s*$", before)
+            if target:
+                files[target.group(1)] = body
+            elif any(PYTHON.match(os.path.basename(w)) for w in before.split()):
+                python_bodies.append(body)
+    return "\n".join(kept), python_bodies, files
+
+
+command, heredoc_sources, heredoc_files = split_heredocs(command)
 
 
 def simple_commands():
@@ -50,28 +81,42 @@ def simple_commands():
         yield words
 
 
+def command_words(words):
+    """Drop leading shell keywords, variable assignments and wrappers (`env`, `uv run`, ...)."""
+    i = 0
+    while i < len(words):
+        w = words[i]
+        if (
+            w in KEYWORDS
+            or re.match(r"\w+=", w)
+            or w in WRAPPERS
+            or (w == "run" and i and words[i - 1] == "uv")
+        ):
+            i += 1
+        elif w == "uv" and i + 1 < len(words) and words[i + 1] == "run":
+            i += 1
+        elif w.startswith("-") and i and words[i - 1] in WRAPPERS:
+            i += 1
+        else:
+            break
+    return words[i:]
+
+
 def scripts_run():
     """Yield (inline code, None) or (None, script path) for each Python program the command
-    runs: `python [opts] script.py`, `python -c CODE` or `./script.py`, possibly after `env`,
-    `uv run` and the like. Arguments naming .py files (`git add x.py`) don't count."""
+    runs: `python [opts] script.py`, `python -c CODE`, `python - <<EOF` or `./script.py`,
+    possibly after `env`, `uv run` and the like. Arguments naming .py files (`git add x.py`)
+    don't count."""
+    for source in heredoc_sources:
+        yield source, None
     for words in simple_commands():
-        i = 0
-        while i < len(words):
-            w = words[i]
-            if re.match(r"\w+=", w) or w in WRAPPERS or (w == "run" and i and words[i - 1] == "uv"):
-                i += 1
-            elif w == "uv" and i + 1 < len(words) and words[i + 1] == "run":
-                i += 1
-            elif w.startswith("-") and i and words[i - 1] in WRAPPERS:
-                i += 1
-            else:
-                break
-        if i >= len(words):
+        words = command_words(words)
+        if not words:
             continue
-        if words[i].endswith(".py"):
-            yield None, words[i]
-        elif PYTHON.match(os.path.basename(words[i])):
-            j = i + 1
+        if words[0].endswith(".py"):
+            yield None, words[0]
+        elif PYTHON.match(os.path.basename(words[0])):
+            j = 1
             while j < len(words):
                 w = words[j]
                 if w == "-c" and j + 1 < len(words):
@@ -88,6 +133,10 @@ def scripts_run():
 def python_sources():
     """Yield the Python code the command runs, with the modules it imports from its own
     directory."""
+    written = {
+        os.path.realpath(os.path.join(cwd, os.path.expanduser(p))): body
+        for p, body in heredoc_files.items()
+    }
     pending = [
         (source, cwd) if path is None else (None, os.path.join(cwd, os.path.expanduser(path)))
         for source, path in scripts_run()
@@ -100,11 +149,14 @@ def python_sources():
             if path in seen:
                 continue
             seen.add(path)
-            try:
-                with open(path, encoding="utf-8", errors="replace") as f:
-                    source = f.read()
-            except OSError:
-                continue
+            if path in written:
+                source = written[path]
+            else:
+                try:
+                    with open(path, encoding="utf-8", errors="replace") as f:
+                        source = f.read()
+                except OSError:
+                    continue
             path = os.path.dirname(path)
         yield source
         for names in re.findall(r"^[ \t]*(?:from[ \t]+(\w+)|import[ \t]+([\w \t,]+))", source, re.M):
@@ -114,10 +166,23 @@ def python_sources():
 
 
 def launches_firefox():
-    if re.search(r"\bwpt run\b", command) and "firefox" in command:
-        return True
-    if re.search(r"(?:^|[;&|(]\s*)(?:\S*/)?geckodriver\b", command):
-        return True
+    # Only command names count, so `pgrep -fl "geckodriver"` or `git add firefox.py` don't.
+    for words in simple_commands():
+        if any(w.startswith("GECKODRIVER=") for w in words):
+            return True
+        words = command_words(words)
+        if not words:
+            continue
+        name = os.path.basename(words[0])
+        if name == "geckodriver":
+            return True
+        if name == "wpt" and words[1:2] == ["run"]:
+            for w in words[2:]:
+                if re.fullmatch(r"(?:--product=)?firefox(?:_\w+)?", w):
+                    return True
+                # A product from a variable (`for b in chrome firefox; do ./wpt run $b`).
+                if "$" in w and re.search(r"\bfirefox\b", command):
+                    return True
     # A script that starts geckodriver itself names it in a string or reads $GECKODRIVER.
     return any(
         (re.search(r"\bselenium\b", source) and re.search(r"firefox", source, re.I))
