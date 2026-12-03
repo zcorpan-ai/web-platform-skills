@@ -1,6 +1,6 @@
 ---
 name: file-issue
-description: Use when drafting or filing a spec issue (WHATWG, W3C, or other GitHub-hosted specs) or a browser implementation bug (Chromium, WebKit, Mozilla Bugzilla), including pre-filling the new-issue form, or writing a WHATWG spec PR's description and checklist, or filing several issues or PRs that link to each other (e.g. a spec PR and its wpt PR). Triggers on "file an issue", "spec issue", "file a bug", "report this to Chromium/WebKit/Gecko", "draft an issue", "open the PR", "edit the PR".
+description: Use when drafting or filing a spec issue (WHATWG, W3C, or other GitHub-hosted specs) or a browser implementation bug (Chromium, WebKit, Mozilla Bugzilla), including pre-filling the new-issue form, or writing a WHATWG spec PR's description and checklist, or filing several issues or PRs that link to each other (e.g. a spec PR and its wpt PR), or drafting a comment on an issue, bug or PR. Triggers on "file an issue", "spec issue", "file a bug", "report this to Chromium/WebKit/Gecko", "draft an issue", "open the PR", "edit the PR", "draft a comment".
 ---
 
 # file-issue
@@ -16,7 +16,7 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 - Hedge implementation claims ("appear to run", "seems to") only when inferred from test results alone. If the engine source has also been read, state it with confidence ("runs"). Report observed behavior, not code.
 - If the problem is spec-only and no browser distinguishes, omit browsers entirely. Don't report "couldn't reproduce".
 - Never say "all engines" or "all three". Name the tested browsers/engines, pick one naming scheme, and state the channel. Say "Safari TP" when the tested browser was Safari Technology Preview; plain "Safari" means release.
-- Before filing or opening a PR directly (not via `--web` or a pre-filled form, which the user reviews there), show the user the title, labels and body, and file only once they approve.
+- Before filing, opening a PR or posting a comment directly (not via `--web` or a pre-filled form, which the user reviews there), show the user the title, labels and body, and post only once they approve.
 
 ## Duplicates
 
@@ -24,6 +24,11 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
   - GitHub: `gh search issues --repo <org>/<repo> --include-prs <words>`, each word a separate argument (one quoted argument, or a shell variable holding the words, makes a phrase search). For a PR that fixes an issue, also list PRs referencing it: `gh api repos/<org>/<repo>/issues/<n>/timeline --paginate -q '.[] | select(.event=="cross-referenced") | .source.issue | select(.pull_request) | {html_url, state, title}'`.
   - Bugzilla and WebKit: the `rest/bug?quicksearch=` URLs below. Chromium: give the user `https://issues.chromium.org/issues?q=<terms>`.
 - On a match, link it and let the user choose, in one question: do nothing; comment on, review, or reopen it; or file anyway, with or without a link to it in the description (e.g. it's different, or the old one is stale, unclear or long; for a PR, a different fix or replacing the existing one). Recommend one: when the match has the same scope and none of those reasons apply, recommend against filing (e.g. comment on or review it instead).
+
+## Comments and edits
+
+- Comments on an issue, bug or PR follow §Content too. Read the whole thread first, and say only what's new: link the spec issue, write-up or earlier comment instead of restating it.
+- Before editing a posted comment or description, fetch it again and keep what changed since your version (the user's edits, bot-managed sections).
 
 ## Implementation bugs
 
@@ -33,7 +38,7 @@ description: Use when drafting or filing a spec issue (WHATWG, W3C, or other Git
 
 ## WHATWG PRs
 
-- The description opens with the commit message. Backtick code there where needed, but not in git commit messages ([COMMITTING.md](https://github.com/whatwg/meta/blob/main/COMMITTING.md)). End it with `Tests: <wpt PR URL>.`, then `Fixes #N.`
+- The description opens with the commit message. Backtick code there where needed, but not in git commit messages ([COMMITTING.md](https://github.com/whatwg/meta/blob/main/COMMITTING.md)). End it with `Tests: <wpt PR URL>.`, then `Fixes #N.` (`Part of #N.` if it doesn't resolve the whole issue).
 - Implementer interest: list only Chromium, Gecko, and WebKit. An engine that already implements the behavior (its tests pass) counts as interested. Don't list other engines (e.g. Ladybird, Servo).
 - Implementation bugs: link a bug for each of those engines that fails the tests, and mark the ones that pass as already matching. Don't write "N/A" until every engine passes. If an engine is known to diverge but the tests don't show it, improve the tests first.
 - Skip the spec issue only for an obvious bug fix that implementations agree on; if they disagree, file an issue first.
