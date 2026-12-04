@@ -5,6 +5,12 @@
 
 Proposed change: <what changes, in one or two sentences; which cases differ and which don't>.
 
+## What this research did
+
+<!-- 3–5 numbered steps in plain language, for a reader who won't read the method: how affected
+     pages were found (with counts), what was loaded in which setups, how differences were judged,
+     how the result was extrapolated. No script names; the sections below have those. -->
+
 ## Options
 
 <!-- Only with more than one option or variant: a small table, one row each, with its rule and
@@ -21,9 +27,13 @@ Proposed change: <what changes, in one or two sentences; which cases differ and 
 
 ## How much the data can tell
 
-<!-- Sample design and how its size was set; what the bounds support; what the crawl and method
-     can't see (pages the crawl doesn't visit, interaction, logged-in state, special cases in the
-     change, other engines); a use counter that would close the gap. -->
+<!-- Start with whether the data answers the question with confidence, and if not, what would.
+     Sample design and how its size was set; what the bounds support; whether the run covered
+     every page the method can find (all counter hits in a crawl) or a sample, and what a wider or
+     exhaustive run would take (more crawls, secondary or mobile pages, child frames, interaction,
+     a larger sample) with its rough query bytes; what the crawl and method can't see (pages the
+     crawl doesn't visit, interaction, logged-in state, special cases in the change, other
+     engines); a use counter that would close the gap. -->
 
 ## Scope
 
