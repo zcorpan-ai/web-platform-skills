@@ -140,9 +140,30 @@ QA runs made with the `httparchive-qa` skill:
 
 - An agent with the skills installed, such as Claude Code with this plugin (see
   [Install](../README.md#install)).
+- An environment that limits what the agent can reach. Runs load arbitrary websites, and only the
+  environment, not the skill's rules, stops an agent that page content has steered. Don't run them
+  in your everyday account with all your credentials, or with permission checks skipped
+  (`--dangerously-skip-permissions`) or left to auto mode alone. Best is a VM for all agent work
+  that holds only scoped credentials: per-owner fine-grained GitHub tokens that can't push or merge
+  upstream, and the service account below. At least, use a separate OS user with no SSH agent and
+  no GitHub token (or a read-only one), and publish from your normal shell. See
+  [Recommended environment](httparchive-security.md#recommended-environment). At the start of a
+  run, the skill warns about credentials the session shouldn't have.
 - For HTTP Archive: a Google Cloud project with billing enabled, and the
-  [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), which includes `bq`; run
-  `gcloud auth login`, then set a default project to bill. BigQuery bills by data read, not rows
+  [Google Cloud CLI](https://cloud.google.com/sdk/docs/install), which includes `bq`. Authenticate
+  as a service account with only `roles/bigquery.jobUser` on the project, not with
+  `gcloud auth login` as yourself: the session can use any account gcloud holds. Create it and its
+  key from your own shell (or ask your organization's admins), then activate it where the agent
+  runs, in a gcloud configuration of its own when that isn't a VM:
+
+  ```sh
+  export CLOUDSDK_CONFIG=~/.config/gcloud-httparchive  # outside a VM
+  gcloud auth activate-service-account --key-file=key.json
+  gcloud config set project <project>
+  ```
+
+  Set the BigQuery custom quotas "Query usage per day" and "Query usage per day per user": they
+  are the only hard cap on spend, including for a leaked key. BigQuery bills by data read, not rows
   returned: on demand, $6.25 per TiB at the time of writing, with the first TiB each month free
   ([pricing](https://cloud.google.com/bigquery/pricing)). Use counters for all root pages in one
   crawl are about 0.1 TiB (under $1); searching every response body in one crawl is about 200 TiB
@@ -161,9 +182,6 @@ QA runs made with the `httparchive-qa` skill:
   and Safari can't be emulated the same way: the agent can approximate Firefox on desktop with
   prefs, or drive Firefox for Android on a device or emulator; for WebKit it uses Safari in the iOS
   Simulator, which needs Xcode with an iOS runtime installed (release Safari, not TP).
-- Ideally, a VM for all agent work, holding only scoped credentials: per-owner fine-grained GitHub
-  tokens that can't push or merge upstream, and a service account with a daily query quota (see
-  [Recommended environment](httparchive-security.md#recommended-environment)).
 - Optionally, disk space for Common Crawl WARCs (about 1 GB each; more than 12 only for rare patterns).
 
 ## Limits
