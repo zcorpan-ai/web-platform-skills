@@ -154,7 +154,7 @@ Settle everything that needs the user before the long part of the run, so it can
 
 ## Reporting findings
 
-- Draft the comment for the spec issue or bug in chat; post only when asked. Open with a short paragraph in the user's voice: what was checked and the verdict (the acceptance call and its main caveat), with the headline number. Then `AI summary of the research ([<owner>/<repo>](<repo URL>)):` and the summary as one block quote, every line starting with `>` (bare `>` for blank lines between paragraphs and lists).
+- Draft the comment for the spec issue or bug in chat; post only when asked. Open with a short paragraph in the user's voice: what was checked and the verdict (the acceptance call and its main caveat), with the headline number. Then the summary, unquoted, in `<details>` with `<summary>AI summary of the research (<a href="<repo URL>"><owner>/<repo></a>)</summary>` and a blank line after it (Markdown links don't render inside `<summary>`).
 - Keep the summary under ~250 words; the README holds the rest. Four parts:
   - Method in two or three sentences: setup (builds or emulation, and its sanity check against real browsers), denominator (crawl date, client, pages with the counter or condition), samples.
   - Results as one small table: a row per comparison, extrapolated counts per verdict and kind of breakage (intervals only where they carry the conclusion); give each rate as a share of all pages, plus of pages using the feature where telling ("0.009% of desktop root pages, 90% of those using X"), and keep a count of sampled pages and a share of the web in separate cells or words.
