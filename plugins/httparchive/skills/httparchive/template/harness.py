@@ -28,6 +28,10 @@ MEASURE_JS = """
 """
 
 
+# The crawl's language. The OS's would put the tester's into page text and screenshots (Google
+# Translate widgets, language pickers), where .publish-terms doesn't catch it.
+LOCALE = 'en-US'
+
 URL_QUERY = re.compile(r'([a-z][a-z0-9+.-]*://[^\s?#;"\'<>]+)[?#;][^\s"\'<>]*', re.I)
 POSITION = re.compile(r'(?::\d+){1,2}\)?$')  # a stack frame's :line:col after the URL
 DATA_URL = re.compile(r'\b(data:[^,\s"\'<>]{0,100},)[^\s"\'<>)]{20,}', re.I)
@@ -128,7 +132,7 @@ class SafeBrowser:
         self.version = self.browser.version
 
     async def new_context(self, **kwargs):
-        return await self.browser.new_context(**kwargs)
+        return await self.browser.new_context(**{'locale': LOCALE, **kwargs})
 
     def is_connected(self):
         return self.browser.is_connected()
@@ -159,7 +163,8 @@ class ExtensionBrowser:
         ctx = await self.p.chromium.launch_persistent_context(
             self.dirs[-1], executable_path=self.executable, chromium_sandbox=True,
             ignore_default_args=SAFE['ignore_default_args'] + ['--disable-extensions'],
-            args=self.args + ['--enable-unsafe-extension-debugging', f'--remote-debugging-port={port}'], **kwargs)
+            args=self.args + ['--enable-unsafe-extension-debugging', f'--remote-debugging-port={port}'],
+            **{'locale': LOCALE, **kwargs})
         cdp = await self.p.chromium.connect_over_cdp(f'http://127.0.0.1:{port}')
         await (await cdp.new_browser_cdp_session()).send('Extensions.loadUnpacked', {'path': self.extension})
         return ctx
