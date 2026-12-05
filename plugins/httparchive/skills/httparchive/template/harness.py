@@ -5,15 +5,26 @@ from PIL import Image, ImageChops
 import change, dns_check
 
 MEASURE_JS = """
-() => ({
-  url: location.href,
-  contentType: document.contentType,
-  title: document.title,
-  rating: [...document.querySelectorAll('meta[name="rating" i]')].map(m => m.content).join(' ').slice(0, 100),
-  text: (document.body ? document.body.innerText : document.documentElement ? document.documentElement.textContent : '').slice(0, 3000),
-  scrollWidth: document.documentElement ? document.documentElement.scrollWidth : 0,
-  scrollHeight: document.documentElement ? document.documentElement.scrollHeight : 0,
-})
+() => {
+  // Read through document's prototype chain: named elements (<form name=title>) shadow
+  // document.title, .body, etc., and some pages replace the Document global.
+  const g = (n) => {
+    for (let o = Object.getPrototypeOf(document); o; o = Object.getPrototypeOf(o)) {
+      const d = Object.getOwnPropertyDescriptor(o, n);
+      if (d) return d.get ? d.get.call(document) : d.value;
+    }
+  };
+  const de = g('documentElement'), body = g('body'), q = g('querySelectorAll');
+  return {
+    url: location.href,
+    contentType: g('contentType'),
+    title: String(g('title')),
+    rating: [...q.call(document, 'meta[name="rating" i]')].map(m => m.content).join(' ').slice(0, 100),
+    text: (body ? body.innerText : de ? de.textContent : '').slice(0, 3000),
+    scrollWidth: de ? de.scrollWidth : 0,
+    scrollHeight: de ? de.scrollHeight : 0,
+  };
+}
 """
 
 
