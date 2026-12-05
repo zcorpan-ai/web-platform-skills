@@ -23,9 +23,15 @@ def targets():
     return pages, subs
 
 
-def no_sandbox_processes():
+def no_sandbox_processes(binary):
+    """Processes of the browser under test (its install directory: the .app bundle on macOS) with
+    --no-sandbox. Other apps' embedded Chromium (Electron, CEF) can run without it; they don't count."""
+    import os, re
+    path = os.path.realpath(binary)
+    root = re.sub(r'(\.app)/.*', r'\1', path) if '.app/' in path else os.path.dirname(path)
     ps = subprocess.run(['ps', '-axww', '-o', 'pid=,args='], capture_output=True, text=True).stdout
-    return [l.strip()[:200] for l in ps.splitlines() if '--no-sandbox' in l and 'smoke_check' not in l]
+    procs = [l.strip().split(None, 1) + [''] for l in ps.splitlines()]
+    return [f'{pid} {args}'[:200] for pid, args, *_ in procs if args.startswith(root + os.sep) and '--no-sandbox' in args]
 
 
 def serve_subresource_page(subs):
@@ -50,7 +56,7 @@ async def chrome(binary, setup, pages, subs):
     async with async_playwright() as p:
         br = await harness.launch(p, binary, setup)
         try:
-            bad = no_sandbox_processes()
+            bad = no_sandbox_processes(binary)
             results.append(('no process with --no-sandbox' + ''.join('\n     ' + b for b in bad), not bad))
             for url in pages:
                 ctx = await br.new_context()
@@ -82,7 +88,7 @@ def firefox(binary, setup, pages, subs):
     import harness_firefox
     results = []
     with harness_firefox.Session(binary, setup) as s:
-        bad = no_sandbox_processes()
+        bad = no_sandbox_processes(binary)
         results.append(('no process with --no-sandbox' + ''.join('\n     ' + b for b in bad), not bad))
         # Firefox doesn't block Google's test page everywhere; Session waited for its own test page.
         for url in [harness_firefox.MOZ_TEST if u == harness.SAFE_BROWSING_TEST else u for u in pages]:
