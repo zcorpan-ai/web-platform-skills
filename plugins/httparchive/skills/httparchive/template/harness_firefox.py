@@ -33,6 +33,8 @@ SAFE_PREFS = {
     'browser.download.folderList': 2,
     'browser.download.useDownloadDir': True,
     'browser.download.always_ask_before_handling_new_types': False,
+    'intl.accept_languages': harness.LOCALE,  # see harness.LOCALE
+    'intl.locale.requested': harness.LOCALE,
 }
 # Prefs a setup may not set: they would turn off the sandbox, Safe Browsing, or the DNS and proxy
 # settings that block malware hosts.
