@@ -2,4 +2,6 @@
 # Installed with: git config core.hooksPath hooks
 PY=.venv/bin/python
 [ -x "$PY" ] || PY=python3
-exec "$PY" publish_check.py --staged
+"$PY" publish_check.py --staged || exit 1
+[ -f data/facts.json ] || exit 0
+exec "$PY" facts.py check --staged
