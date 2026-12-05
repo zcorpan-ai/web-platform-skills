@@ -3,8 +3,10 @@
 # summed bounds are conservative). With each client's total pages in the crawl (the compat
 # denominator; client = the stratum name's last part), the group table also gives each count as a
 # share of all pages and of the sampled population (pages using the feature).
-# Prints Markdown tables. Usage: extrapolate.py <out-dir>/review.csv sample.jsonl [<client>=<total pages>...]
+# Prints Markdown tables, and records each number in them with facts.py (extrapolate.<stratum or
+# group>.<rating>.…; facts.py list shows them). Usage: extrapolate.py <out-dir>/review.csv sample.jsonl [<client>=<total pages>...]
 import collections, csv, json, math, sys
+import facts
 
 RATINGS = ['broken', 'worse', 'neutral', 'improved', 'no visible change', 'not assessable']
 reviews = list(csv.DictReader(open(sys.argv[1])))
@@ -14,6 +16,10 @@ if unrated:
 sizes = {r['stratum']: int(r['stratum_size']) for r in map(json.loads, open(sys.argv[2]))}
 totals_by_client = {c: int(t) for c, t in (a.split('=') for a in sys.argv[3:])}
 ratings = [x for x in RATINGS if any(r['rating'] == x for r in reviews)]
+
+
+def fact(name, value, definition):
+    facts.record('extrapolate.' + name.replace(' ', '_'), value, definition)
 
 
 def binom_cdf(k, n, p):
@@ -47,11 +53,16 @@ for stratum in sorted(sizes):
         k = counts[x]
         lo, hi = clopper_pearson(k, n)
         cells.append(f'{k} (~{k / n * N:,.0f}, {lo * N:,.0f}–{hi * N:,.0f})')
+        fact(f'{stratum}.{x}.sampled', k, f'sampled pages in stratum {stratum} rated {x}')
+        for part, v in (('est', k / n * N), ('lo', lo * N), ('hi', hi * N)):
+            fact(f'{stratum}.{x}.{part}', v, f'stratum {stratum}, {x}: extrapolated pages ({part}, 95% interval)')
         t = totals[(stratum.split('-')[0], x)]
         t[0] += k / n * N
         t[1] += lo * N
         t[2] += hi * N
     print(f'| {stratum} | {N:,} | {n} | ' + ' | '.join(cells) + ' |')
+    fact(f'{stratum}.pages', N, f'pages in stratum {stratum}')
+    fact(f'{stratum}.sampled', n, f'sampled pages in stratum {stratum}')
 print()
 
 
@@ -67,6 +78,9 @@ print('|---|' + '---|' * len(ratings))
 groups = sorted({s.split('-')[0] for s in sizes})
 for group in groups:
     print(f'| {group} | ' + ' | '.join('~{:,.0f} ({:,.0f}–{:,.0f})'.format(*totals[(group, x)]) for x in ratings) + ' |')
+    for x in ratings:
+        for part, v in zip(('est', 'lo', 'hi'), totals[(group, x)]):
+            fact(f'{group}.{x}.{part}', v, f'group {group}, {x}: extrapolated pages ({part}, summed 95% bounds)')
 if totals_by_client:
     print()
     print('Shares of all pages of the group\'s clients (' + ', '.join(f'{c} {t:,}' for c, t in totals_by_client.items()) +
@@ -80,3 +94,7 @@ if totals_by_client:
         sampled = sum(sizes[s] for s in strata)
         print(f'| {group} | ' + ' | '.join(f'{share(*totals[(group, x)], all_pages)} of all; {share(*totals[(group, x)], sampled)} of sampled'
                                            for x in ratings) + ' |')
+        for x in ratings:
+            for d, of, label in ((all_pages, 'pct_all', 'all pages of its clients'), (sampled, 'pct_sampled', 'the sampled population')):
+                for part, v in zip(('est', 'lo', 'hi'), totals[(group, x)]):
+                    fact(f'{group}.{x}.{of}.{part}', 100 * v / d, f'group {group}, {x}: percent of {label} ({part})')
