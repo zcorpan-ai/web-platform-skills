@@ -1,7 +1,6 @@
 <!doctype html>
-<!-- Run status for the user, gitignored. Replace REPO with the repo's directory name. At each
-     batch or phase end and whenever you stop for the user, update the title, the icon's emoji and
-     the status line (same text), Now, and Findings so far. -->
+<!-- Run status for the user, gitignored. Update it with status.py, never by hand: it fills in
+     REPO and stamps the time. -->
 <meta charset=utf-8>
 <meta name=viewport content="width=device-width">
 <meta name=color-scheme content="light dark">
@@ -13,4 +12,20 @@
 <p><b>⏳ Running</b>
 <p><a href=README.md>README</a>
 <p><b>Now:</b> kickoff
+<p><b>Updated:</b> <time id=updated datetime="">not yet</time>
 <p><b>Findings so far:</b> nothing yet.
+<script>
+// Shows the last update in the reader's timezone, and how long ago. After 30 min without one while
+// running, it turns red, the tab's icon shows ⚠️ and its title says so, so a background tab shows it.
+const t = document.getElementById('updated'), d = new Date(t.dateTime);
+if (t.dateTime) {
+  const min = Math.round((Date.now() - d) / 60000);
+  t.textContent = d.toLocaleString() + ` (${min} min ago)`;
+  if (min > 30 && document.querySelector('p b').textContent.startsWith('⏳')) {
+    t.style.color = 'red';
+    document.title = `No update for ${min} min · ` + document.title;
+    const icon = document.querySelector('link[rel=icon]');
+    icon.setAttribute('href', icon.getAttribute('href').replace(/(font-size='90'>)[^<]*/, '$1⚠️'));
+  }
+}
+</script>
