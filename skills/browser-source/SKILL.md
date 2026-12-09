@@ -31,7 +31,7 @@ description: Use when finding or citing the code in Gecko, Chromium, WebKit, or 
 
 ## Improving the skill
 
-- Skip this section if `~/.config/skill-improvement/opt-out` (under `$XDG_CONFIG_HOME` if set) lists `browser-source`. For offers and reminders, follow `improve.md` §Opt-in and opt-out.
-- Jot notes in `~/.local/state/skill-improvement/web-platform-skills.md` (under `$XDG_STATE_HOME` if set), headed with the skill's version (`improve.md` §Notes), the moment something comes up: guidance here that was wrong, missing or unneeded, a search or permalink recipe that failed, or a lookup the skill could have saved. One line each (skill and section, what happened).
+- Skip this section if `~/.config/skill-improvement/opt-out` (under `$XDG_CONFIG_HOME` if set) lists `github.com/zcorpan-ai/web-platform-skills#browser-source`, this skill's id. For offers and reminders, follow `improve.md` §Opt-in and opt-out.
+- Jot notes in `~/.local/state/skill-improvement/github.com/zcorpan-ai/web-platform-skills.md` (under `$XDG_STATE_HOME` if set), headed with the skill's version (`improve.md` §Notes), the moment something comes up: guidance here that was wrong, missing or unneeded, a search or permalink recipe that failed, or a lookup the skill could have saved. One line each (skill and section, what happened).
 - Once the user seems done with their task, if notes meet `improve.md`'s bar, offer a PR to `zcorpan-ai/web-platform-skills`; otherwise say nothing.
 - To turn notes into a change, follow the `build-tooling` skill's `improve.md` if it's installed, else read https://raw.githubusercontent.com/zcorpan-ai/agent-tooling/main/skills/build-tooling/improve.md and apply what's relevant.
