@@ -8,7 +8,7 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
 ## Running tests
 
 - Every `./wpt` command runs the checkout's own code on this machine (`./wpt`, `tools/`, requirements, `*.py` handlers, config), and wptserve serves symlinks' targets. At a head with commits neither you nor the user wrote (a PR under review, a fork), fetch wpt's master and run `python3 <this skill's directory>/scripts/host_code.py` first. If it lists files, show them with what each change does and ask before any `./wpt` command, and ask again when the head changes.
-- `./wpt run --no-pause --yes --binary "<path>" <product> <paths>` (`--yes` skips the webdriver prompt, `--no-pause` stops hanging).
+- `./wpt run --no-pause --yes --binary "<path>" <product> <paths>` (`--yes` skips the webdriver prompt, `--no-pause` stops hanging), as a command of its own: no `cd`, pipe or redirect (from another directory, give `./wpt`'s full path), so a sandbox exclusion for it can match.
 - Local browsers on macOS: `/Applications/Firefox Nightly.app/Contents/MacOS/firefox` (`firefox`), `/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary` (`chrome`), `--webkit-port=safari safari` (Safari release), `--webkit-port=safari --channel preview safari` (Safari TP). Check the "Starting WebDriver:" line if unsure which channel ran.
 - Read results from `--log-wptreport=<file>` (each subtest's `status` and `message` in the JSON), not by grepping console output.
 - List test paths as separate words, not in a string variable (zsh doesn't split it). Don't wrap `./wpt run` in `timeout` (macOS has none, and wrapped runs printed nothing); run long runs in the background.
