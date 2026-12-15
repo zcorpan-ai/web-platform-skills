@@ -187,7 +187,11 @@ fine-grained read-only one for public repositories in `GH_TOKEN`, and no SSH age
 from your normal shell. Claude Code's built-in Bash
 [sandbox](https://code.claude.com/docs/en/sandboxing) doesn't fit live runs: its network allowlist
 can't cover arbitrary sites, how browsers' own sandboxes behave inside it on macOS isn't documented,
-and an `excludedCommands` exception runs the browser with full access.
+and an `excludedCommands` exception runs the browser with full access. That's acceptable when the
+run's OS user is the boundary: in a VM with one OS user for runs and a home only it can read
+(mode 700), managed settings can exclude `/Users/<user>/git/*/.venv/bin/python *`, which no other
+user can satisfy. An exception matches only a bare command (no `cd`, `~`, pipe or redirect), and
+any command matching it runs code the session can edit, as that user.
 [Permission rules](https://code.claude.com/docs/en/permissions) in managed settings still help:
 `Read` deny rules for `~/.ssh`, `~/.config/gh` and `~/.config/gcloud` (they also block edits there,
 but reach Bash only for commands like `cat`, not a script that opens the file itself), `Edit` deny
