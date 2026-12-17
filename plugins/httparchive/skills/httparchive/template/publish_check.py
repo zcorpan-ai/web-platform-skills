@@ -1,9 +1,10 @@
 # Scans for things that mustn't be published: every file in every commit (run before every push),
 # or with --staged only the staged files (hooks/pre-commit runs that on every commit).
 # Usage: python3 publish_check.py [--staged] [--crawl=GLOB,...] [EXTRA_TERM ...]
-#   Terms: the tester's public IP, city, region, country name and demonym, one per line in
-#   .publish-terms (gitignored), plus any EXTRA_TERM. --crawl: files of crawl data, scanned only for
-#   tokens GitHub's secret scanning alerts on (public client IDs too; redact them), and whose URLs
+#   Terms: the home directory, the username (unless it's a word this file uses), git email, gcloud
+#   account and project, the tester's public IP, city, region, country name and demonym (one per
+#   line in .publish-terms, gitignored), plus any EXTRA_TERM. --crawl: files of crawl data, scanned
+#   only for tokens GitHub's secret scanning alerts on (public client IDs too; redact them), and whose URLs
 #   are allowed anywhere (default queries/**/*,crawl/**/*; only files in git count, so gitignored
 #   downloads don't slow every commit). Bug links (Bugzilla and WebKit `show_bug.cgi?id=N`) are
 #   allowed too.
@@ -21,8 +22,13 @@ def run(*args):
     return subprocess.run(args, capture_output=True, text=True).stdout.strip()
 
 
+# The bare username only if it isn't a word this file uses (e.g. a VM user named `crawl`); the home
+# path still catches it in paths.
+user = os.environ.get('USER', '')
+if re.search(r'\b' + re.escape(user) + r'\b', open(__file__).read(), re.I):
+    user = ''
 terms = {t for t in [
-    os.path.expanduser('~'), os.environ.get('USER', ''),
+    os.path.expanduser('~'), user,
     run('git', 'config', 'user.email'),
     run('gcloud', 'config', 'get-value', 'account'),
     run('gcloud', 'config', 'get-value', 'project'),
