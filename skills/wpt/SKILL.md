@@ -14,7 +14,7 @@ description: Use when writing, running, or debugging web-platform-tests (wpt), o
 - List test paths as separate words, not in a string variable (zsh doesn't split it). Don't wrap `./wpt run` in `timeout` (macOS has none, and wrapped runs printed nothing); run long runs in the background.
 - Run browsers in their own command, apart from file writes and git, so a hook that blocks the launch doesn't drop the rest. If a hook blocks a launch (e.g. a staged Firefox update), don't retry or rephrase it: ask the user once to do what it says, and meanwhile run the other browsers.
 - If `./wpt run` can't get its ports because another session's `wpt serve` holds them, don't kill it or switch to browser MCP tools for reported results; ask the user.
-- If Safari TP's WebDriver won't start or a run prints nothing, check for a leftover `--automation` Safari TP instance; quit it if it's yours (else ask) before falling back to another channel.
+- If Safari TP's WebDriver won't start, or a run prints nothing or "Max restarts exceeded", check for a leftover `--automation` Safari TP instance; quit it if it's yours (else ask) before falling back to another channel. If there's none, ask the user to quit their own Safari TP, which can block it too.
 - Re-run timing-sensitive results ~3 times before reporting them as stable.
 - When many failures exist, baseline before attributing them to the change: `git stash`, run, `git stash pop`.
 - Re-run with an added settle delay to rule out artifacts from the load event or queued tasks.
