@@ -35,8 +35,9 @@ def no_sandbox_processes(binary):
 
 
 def serve_subresource_page(subs):
-    import os, tempfile
+    import atexit, os, shutil, tempfile
     d = tempfile.mkdtemp(prefix='httparchive-smoke-')
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
     with open(os.path.join(d, 'index.html'), 'w') as f:
         f.write(SUBRESOURCE_PAGE % json.dumps(subs))
     return harness.serve(d)
