@@ -68,8 +68,9 @@ for a rare pattern, and offers to delete the extension when done.
 8. The agent drafts a comment for the spec issue or bug. When you're happy with it and ask, it
    creates the GitHub repo, pushes and posts the comment, or gives you the command to create the
    repo if its token can't.
-   If the run hit something the skill got wrong or should have said, the agent then offers a PR
-   to improve the skill with the general lessons. It doesn't for research you keep private.
+   If the run hit something the skill got wrong or should have said, the agent offers a PR to
+   improve the skill with the general lessons. For research you haven't published, the PR says
+   nothing about it, and you see the full text before it's pushed.
 
 ## QA runs
 
