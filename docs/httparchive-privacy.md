@@ -25,10 +25,12 @@ repo can reveal and how the skills handle it. For security during a run, see
   URLs (local services, test pages) unless they embed another URL. Patterns GitHub's secret scanning alerts
   on (API keys, public client IDs) are blocked even in crawl data; the agent redacts them.
 - **Your local setup.** `skill-local.diff` (local changes to the skill), `skill-notes.md` (notes for
-  improving the skill) and `status.html` are gitignored, and the README says only whether the skill
-  had local changes, not what they were.
-- **That the research exists.** The agent offers a pull request with lessons for the skill only after
-  you've published the research, since the PR would reveal it.
+  improving the skill, when they can't go in `~/.local/state/skill-improvement/`) and `status.html`
+  are gitignored, and the README says only whether the skill had local changes, not what they were.
+- **That the research exists.** The agent may offer a pull request with lessons for the skill before
+  you've published the research, or if you never do. It then contains only the general lesson:
+  nothing from the research, and not that private research prompted it. You see its full text before
+  it's pushed. Its timing can still hint that you ran the skill.
 
 Whatever you publish, live loads from your own connection show every sampled site and its third
 parties (ad networks, analytics) your IP address and when you visited. A VPN or a cloud host avoids
